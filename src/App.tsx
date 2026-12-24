@@ -1,6 +1,6 @@
 import './style.css';
 import React,{useEffect,useRef,useState} from 'react';
-import {W,H,start,tick} from './game';
+import {W,H,cobraShowsTarget,start,tick} from './game';
 import type {Point,Run} from './game';
 const zero=()=>({x:0,y:0});
 const dirs:Record<string,Point>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},KeyW:{x:0,y:-1},KeyS:{x:0,y:1},KeyA:{x:-1,y:0},KeyD:{x:1,y:0}};
@@ -12,17 +12,24 @@ import cobraArt from './assets/cobra-boss.png';
 import pauseArt from './assets/pause.svg';
 import boostArt from './assets/boost-bolt.svg';
 import joystickArt from './assets/joystick-ring.svg';
-function CobraPath({from,target}: {from:Point,target:Point}){
+function CobraPath({from,target,remaining}: {from:Point,target:Point,remaining:number}){
+ const exact=cobraShowsTarget(remaining);
  const dx=target.x-from.x,dy=target.y-from.y,d=Math.hypot(dx,dy);
- const arrow=d>48?{x:target.x-dx/d*16,y:target.y-dy/d*16,angle:Math.atan2(dy,dx)*180/Math.PI}:null;
- return <g aria-hidden="true" data-cobra-warning="" data-target-x={target.x} data-target-y={target.y} fill="none" strokeLinecap="round" strokeLinejoin="round">
-  <circle cx={from.x} cy={from.y} r="38" stroke="#26170e" strokeWidth="7"/>
-  <circle cx={from.x} cy={from.y} r="38" stroke="#fff1ac" strokeWidth="3.5" strokeDasharray="5 5"/>
-  <path d={`M${from.x} ${from.y} L${target.x} ${target.y}`} stroke="#26170e" strokeWidth="8"/>
-  <path d={`M${from.x} ${from.y} L${target.x} ${target.y}`} stroke="#fff1ac" strokeWidth="4.5" strokeDasharray="2 8"/>
-  {arrow&&<g transform={`translate(${arrow.x} ${arrow.y}) rotate(${arrow.angle})`}><path d="M-11 -9 L0 0 L-11 9" stroke="#26170e" strokeWidth="9"/><path d="M-11 -9 L0 0 L-11 9" stroke="#fff1ac" strokeWidth="4.5"/></g>}
-  <circle cx={target.x} cy={target.y} r="12" stroke="#26170e" strokeWidth="8"/>
-  <circle cx={target.x} cy={target.y} r="12" stroke="#fff1ac" strokeWidth="4"/>
+ const angle=Math.atan2(dy,dx)*180/Math.PI;
+ const line=d>64?`M${from.x+dx/d*40} ${from.y+dy/d*40} L${target.x-dx/d*18} ${target.y-dy/d*18}`:null;
+ return <g aria-hidden="true" data-cobra-warning={exact?'locked':'aiming'} data-target-x={exact?target.x:undefined} data-target-y={exact?target.y:undefined} fill="none" strokeLinecap="round" strokeLinejoin="round">
+  <circle cx={from.x} cy={from.y} r="38" stroke="#300b15" strokeWidth="8"/>
+  <circle cx={from.x} cy={from.y} r="38" stroke="#ff7a72" strokeWidth="4" strokeDasharray="26 8"/>
+  {exact? <>
+   {line&&<><path d={line} stroke="#300b15" strokeWidth="9" strokeDasharray="7 9"/><path d={line} stroke="#ff7973" strokeWidth="4.5" strokeDasharray="7 9"/></>}
+   <g transform={`translate(${target.x} ${target.y})`}>
+    <path d="M0 -17 L17 0 L0 17 L-17 0 Z" stroke="#300b15" strokeWidth="8"/>
+    <path d="M0 -17 L17 0 L0 17 L-17 0 Z" stroke="#ff9c91" strokeWidth="4"/>
+   </g>
+  </>:d>60&&<g transform={`translate(${from.x} ${from.y}) rotate(${angle})`}>
+   <path d="M43 -11 L52 0 L43 11" stroke="#300b15" strokeWidth="9"/>
+   <path d="M43 -11 L52 0 L43 11" stroke="#ff9c91" strokeWidth="4.5"/>
+  </g>}
  </g>;
 }
 function Arena({s}: {s:Run}){
@@ -49,7 +56,7 @@ function Arena({s}: {s:Run}){
   <image data-art="head" x="-13" y="-9" width="26" height="18" href={headArt}/>
  </g>
  </g>
- {s.bhp>0&&(s.mode==='play'||s.mode==='pause')&&s.bossPhase.phase==='warning'&&<CobraPath from={s.bossPhase.from} target={s.bossPhase.target}/>}
+ {s.bhp>0&&(s.mode==='play'||s.mode==='pause')&&s.bossPhase.phase==='warning'&&<CobraPath from={s.bossPhase.from} target={s.bossPhase.target} remaining={s.bossPhase.remaining}/>}
  {s.bhp>0&&s.mode==='play'&&s.bossPhase.phase==='recovery'&&<g aria-hidden="true" fill="none"><circle cx={b.x} cy={b.y} r="38" stroke="#142419" strokeWidth="7"/><circle cx={b.x} cy={b.y} r="38" stroke="#bfe6a9" strokeWidth="3.5"/></g>}
  </svg>;
 }
@@ -81,7 +88,7 @@ export function App(){
  function release(e:React.PointerEvent<HTMLDivElement>){if(e.pointerId!==jid.current)return;jid.current=-1;input.current.joy=zero();setStick(zero());}
  const overlay={ready:['دروازهٔ معبد','گوی‌های طلایی رو جمع کن تا شتاب فعال بشه. بعد با شتاب به کبرا بزن.','شروع بازی'],pause:['مکث','هر وقت آماده‌ای، از همین‌جا ادامه بده.','ادامه'],win:['کبرا شکست خورد!','دروازهٔ معبد باز شد.','دوباره بازی کن'],loss:['کبرا برنده شد','وقتی شتابت پر شد به کبرا بزن و بعد فاصله بگیر.','دوباره تلاش کن']} as const;
  const phase=frame.bossPhase.phase;
- const cue=frame.mode==='play'&&{patrol:'',warning:'حمله در راهه!',lunge:'جا خالی بده!',recovery:'فرصت ضربه!'}[phase];
+ const cue=frame.mode==='play'&&{patrol:'',warning:'هشدار کبرا!',lunge:'جا خالی بده!',recovery:'فرصت ضربه!'}[phase];
  const card=frame.mode==='play'?null:overlay[frame.mode];
  return <main className="temple-page" dir="rtl" lang="fa">
  <header className="temple-shell-heading"><h1>معبد شن</h1><p>نسخهٔ آزمایشی · تک‌نفره</p></header>

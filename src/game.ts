@@ -2,6 +2,8 @@ export const W=480,H=440;
 export type Point={x:number,y:number};
 export type Mode='ready'|'play'|'pause'|'win'|'loss';
 export const COBRA_TIMING={patrol:1.35,warning:.8,lunge:.42,recovery:1} as const;
+export const COBRA_EXACT_PREVIEW=.35;
+export const cobraShowsTarget=(remaining:number)=>remaining<=COBRA_EXACT_PREVIEW;
 type BossPhase={phase:'patrol'|'recovery',remaining:number}|{phase:'warning'|'lunge',remaining:number,from:Point,target:Point};
 export type Run={mode:Mode,p:Point,trail:Point[],gems:Point[],boss:Point,bossPhase:BossPhase,angle:number,time:number,score:number,hp:number,bhp:number,energy:number,ready:boolean,inv:number,flash:number};
 export const gems:Point[]=[{x:240,y:315},{x:240,y:259},{x:296,y:259},{x:352,y:259},{x:352,y:315},{x:352,y:371},{x:296,y:371},{x:185,y:371}];

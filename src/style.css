@@ -48,3 +48,8 @@ body{margin:0;background:#f4efec;color:#201e1a}
 .temple-controls img,.temple-pause img{display:block;pointer-events:none;user-select:none}
 .temple-pause img{width:34px;height:34px}
 .temple-boost img{width:35px;height:35px}
+
+/* Treat the warning as a steady combat state, without flashes or added art. */
+.temple-game[data-mode=play][data-cobra-phase=warning] .temple-board::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #f87972,inset 0 0 18px 3px #5c0f20d9}
+.temple-hint[data-cobra-cue=warning],.temple-hint[data-cobra-cue=lunge]{color:#ffe1da;background:#481823;border:1px solid #fa827b;padding:4px 7px;border-radius:6px}
+.temple-hint[data-cobra-cue=warning]::before{content:"";width:5px;height:5px;border:1.5px solid #ffa399;transform:rotate(45deg);display:inline-block;margin-inline-end:6px;vertical-align:2px}

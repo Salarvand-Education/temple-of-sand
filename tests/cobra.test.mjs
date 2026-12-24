@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {COBRA_TIMING, start, tick} from '../src/game.ts';
+import {COBRA_TIMING, COBRA_EXACT_PREVIEW, cobraShowsTarget, start, tick} from '../src/game.ts';
 
 const still={x:0,y:0};
 const unlocked=(p={x:185,y:371})=>({...start('play'),p,ready:true,gems:[],score:800});
@@ -66,3 +66,18 @@ test('a recovery boost gives exactly one hit and +200; a boosted hit is still va
   assert.equal(advance(hit,.05,{x:-1,y:0},true).bhp,2);
  }
 });
+
+test('red warning starts immediately; exact locked target appears only for the final 350 ms',()=>{
+  const warning=nextPhase(unlocked(),'warning');
+  assert.equal(COBRA_TIMING.warning,.8);
+  assert.equal(COBRA_TIMING.lunge,.42);
+  assert.equal(COBRA_TIMING.recovery,1);
+  assert.equal(COBRA_EXACT_PREVIEW,.35);
+  assert.equal(cobraShowsTarget(warning.bossPhase.remaining),false);
+  const early=advance(warning,.44,{x:1,y:0});
+  assert.equal(cobraShowsTarget(early.bossPhase.remaining),false);
+  const late=advance(early,.02,{x:1,y:0});
+  assert.equal(cobraShowsTarget(late.bossPhase.remaining),true);
+  assert.deepEqual(late.bossPhase.target,warning.bossPhase.target);
+  assert.deepEqual(nextPhase(late,'recovery').boss,warning.bossPhase.target);
+ });
