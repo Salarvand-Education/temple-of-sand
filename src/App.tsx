@@ -62,6 +62,18 @@ function Arena({s}: {s:Run}){
 }
 export function App(){
  const run=useRef(start()),[frame,setFrame]=useState(run.current),[stick,setStick]=useState<Point>(zero),[held,setHeld]=useState(false);
+ const [fullscreen,setFullscreen]=useState(false), [canFullscreen,setCanFullscreen]=useState(false);
+ useEffect(()=>{
+  setCanFullscreen(Boolean(document.fullscreenEnabled&&document.documentElement.requestFullscreen));
+  const sync=()=>setFullscreen(Boolean(document.fullscreenElement));
+  document.addEventListener('fullscreenchange',sync);
+  return()=>document.removeEventListener('fullscreenchange',sync);
+ },[]);
+ const toggleFullscreen=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen({navigationUI:'hide'});}
+  catch{/* The game still fills the available browser viewport. */}
+  arena.current?.focus({preventScroll:true});
+ };
  const input=useRef({keys:new Set<string>(),joy:zero(),boost:false}), arena=useRef<HTMLDivElement>(null), jid=useRef(-1), bid=useRef(-1);
  const clear=()=>{input.current.keys.clear();input.current.joy=zero();input.current.boost=false;jid.current=-1;bid.current=-1;setStick(zero());setHeld(false);};
  const change=(s:Run)=>{run.current=s;setFrame(s);};
@@ -93,16 +105,17 @@ export function App(){
  return <main className="temple-page" dir="rtl" lang="fa">
  <header className="temple-shell-heading"><h1>معبد شن</h1><p>نسخهٔ آزمایشی · تک‌نفره</p></header>
  <div className="temple-game" tabIndex={0} ref={arena} data-mode={frame.mode} data-ready={frame.ready} data-cobra-phase={phase} aria-label="بازی معبد شن">
- <div className="temple-hud">
+ <div className="temple-hud" data-fullscreen-control={canFullscreen}>
  <div><small>مرحله</small><strong><bdi lang="en">{frame.ready?'02':'01'}</bdi></strong></div>
  <div><small>امتیاز</small><strong data-score=""><bdi lang="en">{frame.score.toLocaleString('en-US')}</bdi></strong></div>
  <div><small>جان</small><strong><bdi lang="en">{frame.hp} / 3</bdi></strong></div>
  <button type="button" className="temple-pause" onClick={pause} disabled={frame.mode!=='play'} aria-label="مکث"><img data-art="pause" src={pauseArt} alt="" draggable="false"/></button>
+ {canFullscreen&&<button type="button" className="temple-fullscreen" onClick={()=>void toggleFullscreen()} aria-pressed={fullscreen} aria-label={fullscreen?'خروج از تمام‌صفحه':'تمام‌صفحه'}><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={fullscreen?'M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5':'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5'}/></svg></button>}
  </div>
- <div className="temple-board">
+ <div className="temple-stage"><div className="temple-board">
  <Arena s={frame}/>
  {card&&<div className="temple-overlay"><div className="temple-prompt"><span className="temple-emblem" aria-hidden="true">◇</span><h2>{card[0]}</h2><p>{card[1]}</p><button type="button" onClick={launch}>{card[2]}</button></div></div>}
- </div>
+ </div></div>
  <div className="temple-task"><span>{frame.ready?'کبرای سرخ':'گوی طلایی'}</span><div className="temple-progress" aria-hidden="true" data-boss-hp={frame.bhp}><i style={{width:`${frame.ready?frame.bhp/3*100:(8-frame.gems.length)/8*100}%`,background:frame.ready?'#ec8770':undefined}}/></div><bdi lang="en">{frame.ready?`${frame.bhp} / 3`:`${8-frame.gems.length} / 8`}</bdi></div>
  <div className="temple-controls" dir="ltr">
  <div className="temple-pad"><div className="temple-joystick" data-control="move" aria-label="لمس و کشیدن برای حرکت" onPointerDown={e=>{if(frame.mode!=='play'||jid.current!==-1)return;jid.current=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId);aim(e);}} onPointerMove={e=>{if(e.pointerId===jid.current)aim(e);}} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}><img data-art="joystick" src={joystickArt} alt="" draggable="false"/><i style={{transform:`translate(${stick.x*19}px,${stick.y*19}px)`}}/></div><small>حرکت</small></div>

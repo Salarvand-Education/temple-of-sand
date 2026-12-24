@@ -53,3 +53,29 @@ body{margin:0;background:#f4efec;color:#201e1a}
 .temple-game[data-mode=play][data-cobra-phase=warning] .temple-board::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #f87972,inset 0 0 18px 3px #5c0f20d9}
 .temple-hint[data-cobra-cue=warning],.temple-hint[data-cobra-cue=lunge]{color:#ffe1da;background:#481823;border:1px solid #fa827b;padding:4px 7px;border-radius:6px}
 .temple-hint[data-cobra-cue=warning]::before{content:"";width:5px;height:5px;border:1.5px solid #ffa399;transform:rotate(45deg);display:inline-block;margin-inline-end:6px;vertical-align:2px}
+
+/* Fill the phone viewport; the world keeps a uniform scale for fair collision cues. */
+.temple-fullscreen{display:none}
+@media (max-width:640px), (max-width:1050px) and (hover:none) and (pointer:coarse){
+ html,body,#root{width:100%;height:100%;margin:0;background:#101c17;overflow:hidden;overscroll-behavior:none}
+ .temple-page{width:100%;height:100vh;height:100dvh;min-height:0;max-width:none;margin:0;padding:0;background:#101c17}
+ .temple-shell-heading,.temple-shell-footer{position:absolute;inset:0 auto auto 0;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .temple-game{width:100%;height:100%;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;border:0;border-radius:0;box-shadow:none;outline-offset:-2px}
+ .temple-hud{padding-top:calc(7px + env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .temple-hud[data-fullscreen-control=true]{grid-template-columns:repeat(3,minmax(0,1fr)) 44px 44px}
+ .temple-fullscreen{width:44px;height:44px;padding:0;display:grid;place-items:center;background:#212d24;border:1px solid #68664a;border-radius:9px}
+ .temple-stage{min-height:0;min-width:0;container-type:size;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(0deg,#0d1b17b8,#28392c76 50%,#0d1b17b8),url('./assets/arena.webp') center/cover}
+ .temple-board{width:min(100cqw,calc(100cqh * 480 / 440));aspect-ratio:480/440;max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:100%;}
+ .temple-arena{width:100%;height:100%}
+ .temple-task,.temple-controls{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ .temple-controls{padding-bottom:calc(8px + env(safe-area-inset-bottom));touch-action:none}
+}
+@media (orientation:landscape) and (max-height:470px) and (pointer:coarse){
+ .temple-game{grid-template-columns:minmax(0,1fr) minmax(160px,27vw);grid-template-rows:auto minmax(0,1fr) auto}
+ .temple-hud{grid-column:1/-1}
+ .temple-stage{grid-column:1;grid-row:2/4;margin-bottom:env(safe-area-inset-bottom)}
+ .temple-task{grid-column:2;grid-row:2;align-content:center;grid-template-columns:1fr auto}
+ .temple-task .temple-progress{grid-column:1/-1;grid-row:2}
+ .temple-controls{grid-column:2;grid-row:3;grid-template-columns:1fr 1fr}
+ .temple-hint{grid-column:1/-1;grid-row:1}
+}
