@@ -1,0 +1,10 @@
+import fs from 'node:fs/promises';
+const dir = new URL('../dist/', import.meta.url);
+let html = await fs.readFile(new URL('index.html',dir),'utf8');
+const matchScript = html.match(/<script\b[^>]+src="([^\"]+)"[^>]*><\/script>/);
+const matchStyle = html.match(/<link\b[^>]+rel="stylesheet"[^>]+href="([^\"]+)"[^>]*>/);
+if(!matchScript||!matchStyle)throw Error('Expected one built JS and one CSS file');
+const js = (await fs.readFile(new URL(matchScript[1],dir),'utf8')).replaceAll(/<\/script/gi,'<\\/script');
+const css = (await fs.readFile(new URL(matchStyle[1],dir),'utf8')).replaceAll(/<\/style/gi,'<\\/style');
+html=html.replace(matchScript[0],()=>`<script type="module">${js}</script>`).replace(matchStyle[0],()=>`<style>${css}</style>`);
+await fs.writeFile(new URL('temple-offline.html',dir),html);
